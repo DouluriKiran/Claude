@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bean & Brew — Coffee Order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F4EF;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE8;
+    --border: rgba(60,42,30,0.12);
+    --border2: rgba(60,42,30,0.22);
+    --text: #1A1208;
+    --text2: #6B5B4E;
+    --text3: #A89080;
+    --accent: #3C2A1E;
+    --blue: #185FA5;
+    --blue-bg: #E6F1FB;
+    --blue-border: #85B7EB;
+    --green: #3B6D11;
+    --green-bg: #EAF3DE;
+    --green-border: #97C459;
+    --amber: #854F0B;
+    --amber-bg: #FAEEDA;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2rem;
+    color: var(--text);
+    gap: 16px;
+  }
+
+  /* ── Stats Dashboard ── */
+  .dashboard {
+    width: 860px;
+    max-width: 100%;
+  }
+
+  .dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .dash-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 14px;
+    color: var(--text2);
+    letter-spacing: 0.01em;
+  }
+
+  .dash-reset {
+    font-size: 11px;
+    color: var(--text3);
+    background: none;
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .13s;
+  }
+  .dash-reset:hover { background: var(--surface2); color: var(--text2); }
+
+  .stat-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    transition: border-color .15s;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-value.green { color: var(--green); }
+  .stat-value.blue  { color: var(--blue);  }
+  .stat-value.amber { color: var(--amber); }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  /* Top drink bar */
+  .top-drink-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .drink-bars { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+
+  .drink-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .drink-bar-label { width: 80px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drink-bar-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .drink-bar-fill  { height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s ease; }
+  .drink-bar-count { width: 28px; text-align: right; color: var(--text3); }
+
+  /* ── App Window ── */
+  .window {
+    width: 860px;
+    max-width: 100%;
+    background: var(--surface);
+    border-radius: 16px;
+    border: 0.5px solid var(--border2);
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(60,42,30,0.13);
+  }
+
+  .titlebar {
+    background: var(--surface2);
+    border-bottom: 0.5px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    user-select: none;
+  }
+
+  .tb-dots { display: flex; gap: 7px; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; }
+  .d-red   { background: #E24B4A; }
+  .d-amber { background: #EF9F27; }
+  .d-green { background: #639922; }
+
+  .tb-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 15px;
+    color: var(--text2);
+    flex: 1;
+    text-align: center;
+    letter-spacing: 0.01em;
+  }
+
+  .app-body {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    min-height: 500px;
+  }
+
+  .sidebar {
+    background: var(--surface2);
+    border-right: 0.5px solid var(--border);
+    padding: 1.25rem 0;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 0 18px 10px;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 18px;
+    cursor: pointer;
+    border-left: 2.5px solid transparent;
+    transition: all .15s;
+  }
+
+  .step-item:hover { background: rgba(60,42,30,0.05); }
+  .step-item.active { background: var(--blue-bg); border-left-color: var(--blue); }
+  .step-item.done   { border-left-color: var(--green); }
+  .step-item.locked { opacity: .38; cursor: default; pointer-events: none; }
+
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 0.5px solid var(--border2);
+    font-size: 11px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text2);
+    flex-shrink: 0;
+    background: var(--surface);
+  }
+
+  .step-item.active .step-num { background: var(--blue);  border-color: var(--blue);  color: #fff; }
+  .step-item.done   .step-num { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .step-text { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .step-sub  { font-size: 11px; color: var(--text3); }
+
+  .main { padding: 1.75rem 1.75rem 1.5rem; }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 2px;
+    transition: width .35s ease;
+  }
+
+  .panel-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); margin-bottom: 4px; }
+  .panel-sub   { font-size: 13px; color: var(--text2); margin-bottom: 1.25rem; }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 1rem; }
+  .grid-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 1rem; }
+
+  .sel-card {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all .14s;
+    background: var(--surface);
+  }
+  .sel-card:hover  { border-color: var(--border2); background: var(--surface2); }
+  .sel-card.chosen { border: 2px solid var(--blue-border); background: var(--blue-bg); }
+
+  .sel-card .icon  { font-size: 26px; margin-bottom: 7px; }
+  .sel-card .name  { font-size: 13px; font-weight: 500; color: var(--text); }
+  .sel-card .sub   { font-size: 11px; color: var(--text2); margin: 2px 0 5px; }
+  .sel-card .price { font-size: 12px; color: var(--blue); font-weight: 500; }
+
+  .pill-row { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .pill {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border2);
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+    transition: all .13s;
+  }
+  .pill:hover  { background: var(--surface2); }
+  .pill.chosen { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue); font-weight: 500; }
+
+  .extras-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 1rem; }
+  .extra-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 12px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    background: var(--surface);
+    transition: all .13s;
+  }
+  .extra-item:hover  { background: var(--surface2); }
+  .extra-item.chosen { background: var(--blue-bg); border-color: var(--blue-border); }
+
+  .extra-check {
+    width: 17px; height: 17px;
+    border-radius: 5px;
+    border: 0.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; flex-shrink: 0; color: #fff;
+    background: var(--surface);
+  }
+  .extra-item.chosen .extra-check { background: var(--blue); border-color: var(--blue); }
+  .extra-name  { font-size: 12px; color: var(--text); }
+  .extra-price { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+  .qty-row   { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+  .qty-label { font-size: 13px; color: var(--text2); }
+  .qty-btn {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 0.5px solid var(--border2);
+    background: var(--surface);
+    font-size: 17px; cursor: pointer;
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    transition: background .12s;
+  }
+  .qty-btn:hover { background: var(--surface2); }
+  .qty-val { font-size: 14px; font-weight: 500; min-width: 22px; text-align: center; color: var(--text); }
+
+  .summary-box {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 1rem;
+  }
+  .sum-row   { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); padding: 3px 0; }
+  .sum-total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 500; color: var(--text); border-top: 0.5px solid var(--border); margin-top: 8px; padding-top: 9px; }
+
+  .nav-row { display: flex; gap: 8px; margin-top: 1.25rem; }
+  .btn-next {
+    padding: 9px 22px;
+    border-radius: var(--radius);
+    border: none;
+    background: var(--accent);
+    color: #F5E6D3;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-next:hover    { opacity: .85; }
+  .btn-next:disabled { opacity: .3; cursor: default; }
+  .btn-back {
+    padding: 9px 18px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text2);
+    transition: background .12s;
+  }
+  .btn-back:hover { background: var(--surface2); }
+
+  .success-panel { text-align: center; padding: 2rem 2rem; }
+  .big-icon      { font-size: 52px; margin-bottom: 1rem; }
+  .status-badge  {
+    display: inline-block;
+    font-size: 11px; font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--green-bg);
+    color: var(--green);
+    margin-bottom: 10px;
+  }
+  .success-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text); margin-bottom: 6px; }
+  .success-sub   { font-size: 14px; color: var(--text2); margin-bottom: 1rem; }
+
+  .success-stats {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+  .s-stat {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 10px 18px;
+    text-align: center;
+  }
+  .s-stat-val  { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+  .s-stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  .main > * { animation: fadeIn .22s ease; }
+
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.18)} 100%{transform:scale(1)} }
+  .pop { animation: pop .3s ease; }
+</style>
+</head>
+<body>
+
+<!-- ── Dashboard ── -->
+<div class="dashboard">
+  <div class="dash-header">
+    <span class="dash-title">☕ Today's dashboard</span>
+    <button class="dash-reset" onclick="resetStats()">Reset stats</button>
+  </div>
+  <div class="stat-cards">
+    <div class="stat-card">
+      <div class="stat-label">Coffees sold</div>
+      <div class="stat-value green" id="stat-sold">0</div>
+      <div class="stat-sub">cups total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Revenue earned</div>
+      <div class="stat-value amber" id="stat-revenue">€0.00</div>
+      <div class="stat-sub">all orders</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Orders placed</div>
+      <div class="stat-value blue" id="stat-orders">0</div>
+      <div class="stat-sub">transactions</div>
+    </div>
+    <div class="top-drink-card">
+      <div class="stat-label">Popular drinks</div>
+      <div class="drink-bars" id="drink-bars">
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">No orders yet</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── App Window ── -->
+<div class="window">
+  <div class="titlebar">
+    <div class="tb-dots">
+      <div class="dot d-red"></div>
+      <div class="dot d-amber"></div>
+      <div class="dot d-green"></div>
+    </div>
+    <span class="tb-title">Bean & Brew — Order</span>
+  </div>
+  <div class="app-body">
+    <div class="sidebar">
+      <div class="sidebar-label">Steps</div>
+      <div id="steps-nav"></div>
+    </div>
+    <div class="main" id="main-panel"></div>
+  </div>
+</div>
+
+<script>
+const drinks = [
+  { id:'esp', name:'Espresso',    icon:'☕', desc:'Bold & short',      price:2.50 },
+  { id:'cap', name:'Cappuccino',  icon:'🍶', desc:'Foam & balanced',   price:3.80 },
+  { id:'lat', name:'Latte',       icon:'🥛', desc:'Smooth & milky',    price:4.20 },
+  { id:'mat', name:'Matcha',      icon:'🍵', desc:'Earthy & calm',     price:4.50 },
+  { id:'ice', name:'Iced Coffee', icon:'🧊', desc:'Cold & refreshing', price:3.60 },
+  { id:'moc', name:'Mocha',       icon:'🍫', desc:'Chocolate hit',     price:4.40 },
+];
+
+const sizes = [
+  { v:'S', l:'Small',  mod:0    },
+  { v:'M', l:'Medium', mod:0.50 },
+  { v:'L', l:'Large',  mod:1.00 },
+];
+
+const milks  = ['Whole','Oat','Almond','Soy','None'];
+
+const extras = [
+  { l:'Extra shot',      price:0.80 },
+  { l:'Vanilla syrup',   price:0.50 },
+  { l:'Caramel drizzle', price:0.50 },
+  { l:'Whipped cream',   price:0.40 },
+];
+
+const stepDefs = [
+  { label:'Choose drink', sub:'Pick your base'         },
+  { label:'Pick size',    sub:'Small / Medium / Large' },
+  { label:'Choose milk',  sub:'Dairy or plant-based'   },
+  { label:'Add extras',   sub:'Shots, syrups & more'   },
+  { label:'Review',       sub:'Check your order'       },
+  { label:'Confirmed',    sub:'Order placed!'          },
+];
+
+// ── Stats state (persists in memory) ──
+let stats = { sold:0, revenue:0, orders:0, perDrink:{} };
+
+function loadStats() {
+  try {
+    const s = localStorage.getItem('bb_stats');
+    if (s) stats = JSON.parse(s);
+  } catch(e) {}
+}
+
+function saveStats() {
+  try { localStorage.setItem('bb_stats', JSON.stringify(stats)); } catch(e) {}
+}
+
+function resetStats() {
+  stats = { sold:0, revenue:0, orders:0, perDrink:{} };
+  saveStats();
+  renderDashboard();
+}
+
+function animatePop(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
+function renderDashboard() {
+  document.getElementById('stat-sold').textContent    = stats.sold;
+  document.getElementById('stat-revenue').textContent = '€' + stats.revenue.toFixed(2);
+  document.getElementById('stat-orders').textContent  = stats.orders;
+
+  const barsEl = document.getElementById('drink-bars');
+  const entries = Object.entries(stats.perDrink).sort((a,b) => b[1].qty - a[1].qty);
+
+  if (!entries.length) {
+    barsEl.innerHTML = '<div style="font-size:12px;color:var(--text3);margin-top:4px">No orders yet</div>';
+    return;
+  }
+
+  const maxQty = entries[0][1].qty;
+  barsEl.innerHTML = entries.slice(0, 4).map(([id, data]) => {
+    const d   = drinks.find(x => x.id === id);
+    const pct = maxQty > 0 ? Math.round((data.qty / maxQty) * 100) : 0;
+    return `<div class="drink-bar-row">
+      <span class="drink-bar-label">${d ? d.icon + ' ' + d.name : id}</span>
+      <div class="drink-bar-track"><div class="drink-bar-fill" style="width:${pct}%"></div></div>
+      <span class="drink-bar-count">${data.qty}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Order state ──
+let cur   = 0;
+let order = { drink:null, size:'M', milk:'Whole', extras:[], qty:1 };
+
+function pct() { return Math.round((cur / 5) * 100); }
+
+function renderNav() {
+  document.getElementById('steps-nav').innerHTML = stepDefs.map((s, i) => {
+    let cls = 'step-item';
+    if (i === cur)     cls += ' active';
+    else if (i < cur)  cls += ' done';
+    else               cls += ' locked';
+    const icon = i < cur ? '✓' : (i + 1);
+    return `<div class="${cls}" onclick="goStep(${i})">
+      <div class="step-num">${icon}</div>
+      <div>
+        <div class="step-text">${s.label}</div>
+        <div class="step-sub">${s.sub}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function goStep(i)  { if (i <= cur) setStep(i); }
+function setStep(i) { cur = i; renderNav(); renderPanel(); }
+
+function renderPanel() {
+  const el  = document.getElementById('main-panel');
+  const bar = `<div class="progress-bar"><div class="progress-fill" style="width:${pct()}%"></div></div>`;
+
+  if (cur === 0) {
+    el.innerHTML = bar + `
+      <div class="panel-title">What would you like?</div>
+      <div class="panel-sub">Select your drink to get started.</div>
+      <div class="grid3">
+        ${drinks.map(d => `
+          <div class="sel-card${order.drink === d.id ? ' chosen' : ''}" onclick="pickDrink('${d.id}')">
+            <div class="icon">${d.icon}</div>
+            <div class="name">${d.name}</div>
+            <div class="sub">${d.desc}</div>
+            <div class="price">€${d.price.toFixed(2)}</div>
+          </div>`).join('')}
+      </div>
+      <div class="nav-row">
+        <button class="btn-next" onclick="setStep(1)" ${!order.drink ? 'disabled' : ''}>Next — pick size →</button>
+      </div>`;
+
+  } else if (cur === 1) {
+    el.innerHTML = bar + `
+      <div class="panel-title">Choose your size</div>
+      <div class="panel-sub">Prices shown as additional cost.</div>
+      <div class="grid-sizes">
+        ${sizes.map(s => `
+          <div class="sel-card${order.size === s.v ? ' chosen' : ''}" onclick="pickSize('${s.v}')">
+            <div class="icon" style="font-size:28px;margin-bottom:6px">${s.v}</div>
+            <div class="name">${s.l}</div>
+            <div class="price">${s.mod > 0 ? '+€' + s.mod.toFixed(2) : 'Included'}</div>
+          </div>`).join('')}
+      </div>
+      <div class="nav-row">
+        <button class="btn-back" onclick="setStep(0)">← Back</button>
+        <button class="btn-next" onclick="setStep(2)">Next — choose milk →</button>
+      </div>`;
+
+  } else if (cur === 2) {
+    el.innerHTML = bar + `
+      <div class="panel-title">Milk preference</div>
+      <div class="panel-sub">All alternatives are included in price.</div>
+      <div class="pill-row">
+        ${milks.map(m => `<button class="pill${order.milk === m ? ' chosen' : ''}" onclick="pickMilk('${m}')">${m}</button>`).join('')}
+      </div>
+      <div class="nav-row">
+        <button class="btn-back" onclick="setStep(1)">← Back</button>
+        <button class="btn-next" onclick="setStep(3)">Next — add extras →</button>
+      </div>`;
+
+  } else if (cur === 3) {
+    el.innerHTML = bar + `
+      <div class="panel-title">Add extras</div>
+      <div class="panel-sub">Optional — choose as many as you like.</div>
+      <div class="extras-list">
+        ${extras.map((e, i) => `
+          <div class="extra-item${order.extras.includes(i) ? ' chosen' : ''}" onclick="toggleExtra(${i})">
+            <div class="extra-check">${order.extras.includes(i) ? '✓' : ''}</div>
+            <div class="extra-name">${e.l}</div>
+            <div class="extra-price">+€${e.price.toFixed(2)}</div>
+          </div>`).join('')}
+      </div>
+      <div class="qty-row">
+        <span class="qty-label">Quantity:</span>
+        <button class="qty-btn" onclick="changeQty(-1)">−</button>
+        <span class="qty-val">${order.qty}</span>
+        <button class="qty-btn" onclick="changeQty(1)">+</button>
+      </div>
+      <div class="nav-row">
+        <button class="btn-back" onclick="setStep(2)">← Back</button>
+        <button class="btn-next" onclick="setStep(4)">Next — review →</button>
+      </div>`;
+
+  } else if (cur === 4) {
+    const d      = drinks.find(x => x.id === order.drink);
+    const sm     = sizes.find(x  => x.v  === order.size);
+    const exCost = order.extras.reduce((a, i) => a + extras[i].price, 0);
+    const unit   = d.price + sm.mod + exCost;
+    const total  = unit * order.qty;
+    el.innerHTML = bar + `
+      <div class="panel-title">Review your order</div>
+      <div class="panel-sub">Everything look good? Place your order below.</div>
+      <div class="summary-box">
+        <div class="sum-row"><span>${d.icon} ${d.name} (${sm.l})</span><span>€${(d.price + sm.mod).toFixed(2)}</span></div>
+        <div class="sum-row"><span>🥛 ${order.milk} milk</span><span>Included</span></div>
+        ${order.extras.length ? `<div class="sum-row"><span>✨ ${order.extras.map(i => extras[i].l).join(', ')}</span><span>€${exCost.toFixed(2)}</span></div>` : ''}
+        <div class="sum-row"><span>Quantity</span><span>×${order.qty}</span></div>
+        <div class="sum-total"><span>Total</span><span>€${total.toFixed(2)}</span></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-back" onclick="setStep(3)">← Back</button>
+        <button class="btn-next" onclick="placeOrder()">✓ Place order</button>
+      </div>`;
+
+  } else if (cur === 5) {
+    const d = drinks.find(x => x.id === order.drink);
+    el.innerHTML = `
+      <div class="success-panel">
+        <div class="big-icon">${d.icon}</div>
+        <div class="status-badge">✓ Order confirmed</div>
+        <div class="success-title">Your ${d.name} is being prepared!</div>
+        <div class="success-sub">Estimated wait: 3–5 minutes. We'll call your name when it's ready.</div>
+        <div class="success-stats">
+          <div class="s-stat">
+            <div class="s-stat-val">${stats.sold}</div>
+            <div class="s-stat-label">cups sold today</div>
+          </div>
+          <div class="s-stat">
+            <div class="s-stat-val">€${stats.revenue.toFixed(2)}</div>
+            <div class="s-stat-label">revenue today</div>
+          </div>
+          <div class="s-stat">
+            <div class="s-stat-val">${stats.orders}</div>
+            <div class="s-stat-label">orders today</div>
+          </div>
+        </div>
+        <button class="btn-next" onclick="restart()">Start new order</button>
+      </div>`;
+  }
+}
+
+function pickDrink(id) { order.drink = id; renderPanel(); }
+function pickSize(v)   { order.size  = v;  renderPanel(); }
+function pickMilk(m)   { order.milk  = m;  renderPanel(); }
+
+function toggleExtra(i) {
+  order.extras = order.extras.includes(i)
+    ? order.extras.filter(x => x !== i)
+    : [...order.extras, i];
+  renderPanel();
+}
+
+function changeQty(d) {
+  order.qty = Math.max(1, Math.min(10, order.qty + d));
+  renderPanel();
+}
+
+function placeOrder() {
+  const d      = drinks.find(x => x.id === order.drink);
+  const sm     = sizes.find(x  => x.v  === order.size);
+  const exCost = order.extras.reduce((a, i) => a + extras[i].price, 0);
+  const total  = (d.price + sm.mod + exCost) * order.qty;
+
+  // Update stats
+  stats.sold    += order.qty;
+  stats.revenue += total;
+  stats.orders  += 1;
+
+  if (!stats.perDrink[order.drink]) stats.perDrink[order.drink] = { qty:0, revenue:0 };
+  stats.perDrink[order.drink].qty     += order.qty;
+  stats.perDrink[order.drink].revenue += total;
+
+  saveStats();
+  renderDashboard();
+
+  animatePop('stat-sold');
+  animatePop('stat-revenue');
+  animatePop('stat-orders');
+
+  setStep(5);
+}
+
+function restart() {
+  order = { drink:null, size:'M', milk:'Whole', extras:[], qty:1 };
+  setStep(0);
+}
+
+// ── Init ──
+loadStats();
+renderDashboard();
+renderNav();
+renderPanel();
+</script>
+</body>
+</html>
